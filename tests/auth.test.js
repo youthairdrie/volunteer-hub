@@ -67,21 +67,24 @@ for (const type of ['invite', 'recovery']) {
     assert.equal(page.url(), base);
     assert.equal(await page.textContent('#recovery-heading'), type === 'invite' ? 'Welcome! Set Your Password' : 'Set Your Password');
     assert.ok(!await page.isVisible('#login-screen'));
-    await page.fill('#recovery-password', 'short');
-    await page.click('#recovery-submit-btn');
-    assert.match(await page.textContent('#recovery-error'), /8 characters/);
-    await page.fill('#recovery-password', 'Example123!');
+    assert.ok((await page.textContent('#recovery-subheading')).endsWith('Use at least 12 characters, including uppercase and lowercase letters. Numbers and special characters are optional.'));
+    for (const weak of ['Example123!', 'example1234!', 'EXAMPLE1234!']) {
+      await page.fill('#recovery-password', weak);
+      await page.click('#recovery-submit-btn');
+      assert.equal(await page.textContent('#recovery-error'), 'Please retry using a stronger password.');
+    }
+    await page.fill('#recovery-password', 'ExampleWords');
     await page.click('#recovery-submit-btn');
     assert.match(await page.textContent('#recovery-error'), /match/);
     assert.equal(calls.length, 0);
-    await page.fill('#recovery-confirm', 'Example123!');
+    await page.fill('#recovery-confirm', 'ExampleWords');
     await page.click('#recovery-submit-btn');
     await page.waitForSelector('#recovery-success-view');
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method(), 'PUT');
     assert.equal(new URL(calls[0].url()).pathname, '/auth/v1/user');
     assert.equal(calls[0].headers().authorization, 'Bearer fake.test.value');
-    assert.deepEqual(calls[0].postDataJSON(), { password: 'Example123!' });
+    assert.deepEqual(calls[0].postDataJSON(), { password: 'ExampleWords' });
     assert.equal(await page.evaluate(() => window._recoveryAccessToken), null);
     await page.click('#recovery-success-view button');
     await page.waitForSelector('#login-email-view');
@@ -108,13 +111,17 @@ test('reload during setup retains only a non-secret marker', async t => {
   assert.deepEqual(await page.evaluate(() => history.state), { passwordSetup: true });
   await page.reload();
   await page.waitForSelector('#link-error-view');
-  await page.click('#link-error-view button:last-of-type');
+  const back = page.locator('#link-error-view .login-secondary');
+  const bounds = await back.boundingBox();
+  assert.ok(bounds.height >= 44);
+  assert.equal(bounds.width, (await page.locator('#link-error-view .login-btn').boundingBox()).width);
+  await back.click();
   await page.waitForSelector('#login-email-view');
 });
 
 test('session rejected while saving', async t => {
   const { page } = await open(t, callback + 'recovery', 401);
-  for (const id of ['password', 'confirm']) await page.fill('#recovery-' + id, 'Example123!');
+  for (const id of ['password', 'confirm']) await page.fill('#recovery-' + id, 'ExampleWords');
   await page.click('#recovery-submit-btn');
   await page.waitForSelector('#link-error-view');
   assert.equal(await page.inputValue('#recovery-password'), '');

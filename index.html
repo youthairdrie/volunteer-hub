@@ -78,6 +78,9 @@ select option[value=""]{
 }
 .demo-notice{background:rgba(124,131,253,.08);border:1px solid rgba(124,131,253,.18);border-radius:10px;padding:9px;font-size:.75rem;color:var(--lavender);margin-bottom:16px}
 .login-btn{width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--ya-orange),#c94a00);color:#fff;font-family:"Nunito",sans-serif;font-size:1rem;font-weight:800;cursor:pointer;transition:all .2s}
+.login-secondary{display:block;width:100%;margin-top:10px;min-height:44px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer;font:600 .88rem "DM Sans",sans-serif}
+.login-secondary:hover{background:rgba(255,255,255,.08)}
+.login-secondary:focus-visible{outline:2px solid var(--ya-teal);outline-offset:2px}
 .login-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(232,98,10,.35)}
 .upcoming-alert{background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.25);border-radius:10px;padding:10px 14px;font-size:.78rem;color:var(--ya-gold);margin-bottom:14px;text-align:left}
 #app{display:none;min-height:100vh}
@@ -677,7 +680,7 @@ tr:hover .grd-date-sticky { background: #1a2d47; }
         </div>
         <div id="forgot-feedback" style="font-size:.78rem;text-align:center;margin-bottom:10px;min-height:18px"></div>
         <button class="login-btn" onclick="sendPasswordReset()">Send Reset Email →</button>
-        <button onclick="showEmailLogin()" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--text-muted);cursor:pointer;font-family:DM Sans,sans-serif;font-size:.85rem">← Back to Sign In</button>
+        <button onclick="showEmailLogin()" class="login-secondary">← Back to Sign In</button>
       </div>
     </div>
 
@@ -697,13 +700,13 @@ tr:hover .grd-date-sticky { background: #1a2d47; }
       <div style="text-align:center;margin:16px 0 20px">
         <div style="font-size:1.5rem;margin-bottom:8px">🔑</div>
         <div style="font-family:Nunito,sans-serif;font-weight:900;font-size:1.05rem;color:var(--text-main);margin-bottom:4px" id="recovery-heading">Set Your Password</div>
-        <div style="font-size:.82rem;color:var(--text-muted)" id="recovery-subheading">Choose a secure password for your Youth Airdrie account.</div>
+        <div style="font-size:.82rem;color:var(--text-muted)" id="recovery-subheading">Choose a secure password for your Youth Airdrie account. Use at least 12 characters, including uppercase and lowercase letters. Numbers and special characters are optional.</div>
       </div>
 
       <div style="margin-bottom:12px">
         <label style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px">New Password</label>
         <div style="position:relative">
-          <input type="password" id="recovery-password" placeholder="At least 8 characters" autocomplete="new-password"
+          <input type="password" id="recovery-password" placeholder="At least 12 characters" autocomplete="new-password"
             style="width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:12px 46px 12px 16px;color:var(--text-main);font-family:DM Sans,sans-serif;font-size:.95rem;box-sizing:border-box;outline:none"
             onkeydown="if(event.key==='Enter')document.getElementById('recovery-confirm').focus()">
           <button onclick="toggleRecoveryPwdVisibility('recovery-password','recovery-eye-1')" title="Show/hide"
@@ -736,7 +739,7 @@ tr:hover .grd-date-sticky { background: #1a2d47; }
       <h2 role="alert">This link can’t be used</h2>
       <p style="margin:16px 0;line-height:1.5">The link may have expired, been used already, or opened before setup was complete. Request a new password link and open the newest email. If you still need an invitation, contact your coordinator.</p>
       <button class="login-btn" onclick="recoveryGoToLogin(); showForgotPassword()">Request a new password link</button>
-      <button class="btn" onclick="recoveryGoToLogin()">Back to sign in</button>
+      <button class="login-secondary" onclick="recoveryGoToLogin()">← Back to sign in</button>
     </div>
 
     <!-- Step 2: success state -->
@@ -2249,11 +2252,11 @@ tr:hover .grd-date-sticky { background: #1a2d47; }
 
         <!-- ── SUPABASE DASHBOARD GUIDE ── -->
         <div class="section-box" style="border-color:rgba(0,181,160,.25)">
-          <div style="font-family:Nunito,sans-serif;font-size:.88rem;font-weight:900;color:var(--ya-teal);margin-bottom:12px">📋 Supabase Dashboard Checklist</div>
+          <div style="font-family:Nunito,sans-serif;font-size:.88rem;font-weight:900;color:var(--ya-teal);margin-bottom:12px">📋 Account setup and recovery</div>
           <div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem">
             <div style="display:flex;gap:10px;align-items:flex-start">
               <span style="color:var(--ya-teal);flex-shrink:0;font-weight:700">1.</span>
-              <div><strong>Add a redirect URL:</strong> Authentication → URL Configuration → add <code style="background:rgba(255,255,255,.06);padding:2px 6px;border-radius:4px">https://[your-github-pages-url]/</code> to Redirect URLs. Without this, password reset links won't work.</div>
+              <div><strong>Add a redirect URL:</strong> Authentication → URL Configuration → add <code style="background:rgba(255,255,255,.06);padding:2px 6px;border-radius:4px">https://youthairdrie.github.io/volunteer-hub/</code> to Redirect URLs. Without this, password reset links won't work.</div>
             </div>
             <div style="display:flex;gap:10px;align-items:flex-start">
               <span style="color:var(--ya-teal);flex-shrink:0;font-weight:700">2.</span>
@@ -2261,11 +2264,11 @@ tr:hover .grd-date-sticky { background: #1a2d47; }
             </div>
             <div style="display:flex;gap:10px;align-items:flex-start">
               <span style="color:var(--ya-teal);flex-shrink:0;font-weight:700">3.</span>
-              <div><strong>Disable email confirmation (optional):</strong> Authentication → Providers → Email → disable "Confirm email" for internal apps so users don't need to verify first.</div>
+              <div><strong>Partner password reset</strong> — Open Users → Emerging Leader Partners. Select Reset Password beside the active partner and confirm the email address.</div>
             </div>
             <div style="display:flex;gap:10px;align-items:flex-start">
               <span style="color:var(--ya-teal);flex-shrink:0;font-weight:700">4.</span>
-              <div><strong>Reset a password:</strong> Use the "Reset Email" button in the table above. This sends the user a password reset link to their registered email.</div>
+              <div><strong>Self-service password reset</strong> — Select Forgot password? on the sign-in screen. Use the link in the newest email once.</div>
             </div>
           </div>
         </div>
@@ -6644,20 +6647,21 @@ function toggleRecoveryPwdVisibility(inputId, eyeId) {
   if (eye) eye.textContent = inp.type === 'password' ? '👁' : '🙈';
 }
 
+function passwordChecks(pw) {
+  return [Array.from(pw).length >= 12, /\p{Lu}/u.test(pw), /\p{Ll}/u.test(pw)];
+}
+
 function updatePasswordStrength() {
   var pw = document.getElementById('recovery-password').value;
   var fill = document.getElementById('recovery-strength-fill');
   var label = document.getElementById('recovery-strength-label');
   if (!fill || !label) return;
-  var score = 0;
-  if (pw.length >= 8)  score++;
-  if (pw.length >= 12) score++;
-  if (/[A-Z]/.test(pw)) score++;
-  if (/[0-9]/.test(pw)) score++;
-  if (/[^A-Za-z0-9]/.test(pw)) score++;
-  var colours = ['#ef4444','#f59e0b','#f59e0b','#22c55e','#22c55e'];
-  var labels  = ['Too short','Weak','Fair','Good','Strong'];
-  fill.style.width   = (score / 5 * 100) + '%';
+  var checks = passwordChecks(pw);
+  var score = checks[0] ? checks.filter(Boolean).length : 1;
+  if (!pw) score = 0;
+  var colours = ['#ef4444','#f59e0b','#22c55e'];
+  var labels  = ['Too short','Use both uppercase and lowercase letters','Meets requirements'];
+  fill.style.width   = (score / checks.length * 100) + '%';
   fill.style.background = colours[Math.max(0, score - 1)] || colours[0];
   label.textContent  = pw.length ? labels[Math.max(0, score - 1)] : '';
   label.style.color  = colours[Math.max(0, score - 1)] || 'var(--text-muted)';
@@ -6678,7 +6682,7 @@ async function submitNewPassword() {
     btn.style.pointerEvents = '';
   }
 
-  if (pw.length < 8)    { showErr('Password must be at least 8 characters.'); return; }
+  if (!passwordChecks(pw).every(Boolean)) { showErr('Please retry using a stronger password.'); return; }
   if (pw !== pw2)       { showErr('Passwords do not match.'); return; }
   if (!window._recoveryAccessToken) return showPasswordLinkError();
 
@@ -6772,65 +6776,6 @@ async function loadProfiles() {
 // ══════════════════════════════════════════════════════════════════════════
 
 var _cachedProfiles = []; // refreshed when the tab opens
-
-async function renderCredentialManager() {
-  var el = document.getElementById('credential-manager-list');
-  if (!el) return;
-  el.innerHTML = '<div style="color:var(--text-muted);font-size:.82rem">Loading accounts…</div>';
-
-  _cachedProfiles = await loadProfiles();
-
-  if (_cachedProfiles.length === 0) {
-    el.innerHTML =
-      '<div style="color:var(--text-muted);font-size:.82rem;padding:8px 0">No profile rows found yet. ' +
-      'Add users with an email in the <strong>Users</strong> tab to populate this list.</div>';
-    return;
-  }
-
-  var roleOrder = { admin: 0, adult: 1, youth: 2, el_partner: 3 };
-  var sorted = _cachedProfiles.slice().sort(function(a, b) {
-    var rd = (roleOrder[a.role] || 9) - (roleOrder[b.role] || 9);
-    return rd !== 0 ? rd : (a.name || '').localeCompare(b.name || '');
-  });
-
-  function roleTag(role) {
-    var map = { admin: ['⚡ Admin','var(--ya-orange)'], adult: ['🙌 Adult','var(--ya-teal)'], youth: ['🌱 Youth','var(--ya-blue)'], el_partner: ['🤝 EL Partner','var(--ya-gold)'] };
-    var v = map[role] || ['?','var(--text-muted)'];
-    return '<span style="font-size:.7rem;font-weight:700;color:'+v[1]+';padding:2px 7px;border:1px solid '+v[1]+';border-radius:5px">'+v[0]+'</span>';
-  }
-  function statusDot(active) {
-    return active === false
-      ? '<span title="Deactivated" style="font-size:.7rem;color:var(--badge-red)">● Inactive</span>'
-      : '<span title="Active" style="font-size:.7rem;color:var(--ya-green)">● Active</span>';
-  }
-
-  el.innerHTML = sorted.map(function(p) {
-    var safeId = (p.id || '').replace(/'/g, "\\'");
-    var safeEmail = (p.email || '').replace(/'/g, "\\'");
-    var safeName = (p.name || '').replace(/'/g, "\\'");
-    return '<div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 12px;border-radius:9px;background:rgba(255,255,255,.03);margin-bottom:6px;border:1px solid rgba(255,255,255,.05)">' +
-      '<div>' +
-        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">' +
-          '<span style="font-size:.86rem;font-weight:700;color:var(--text-main)">' + (p.name||'—') + '</span>' +
-          roleTag(p.role) +
-          statusDot(p.active) +
-        '</div>' +
-        '<div style="font-size:.74rem;color:var(--text-muted)">' +
-          (p.email ? '📧 ' + p.email : '<em>No email — cannot log in yet</em>') +
-          (p.linked_id ? ' &nbsp;·&nbsp; ID: <code style="font-size:.7rem">'+p.linked_id+'</code>' : '') +
-        '</div>' +
-      '</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
-        (p.email
-          ? '<button onclick="sendResetEmailFor(\''+safeEmail+'\',\''+safeName+'\')" style="padding:4px 10px;border-radius:7px;border:1px solid var(--ya-blue);background:rgba(29,127,212,.1);color:var(--ya-blue);font-size:.72rem;font-weight:700;cursor:pointer;font-family:DM Sans,sans-serif;white-space:nowrap">📧 Reset Email</button>'
-          : '') +
-        (p.active !== false
-          ? '<button onclick="deactivateProfile(\''+safeId+'\',\''+safeName+'\')" style="padding:4px 10px;border-radius:7px;border:1px solid var(--badge-red);background:rgba(239,68,68,.1);color:var(--badge-red);font-size:.72rem;font-weight:700;cursor:pointer;font-family:DM Sans,sans-serif;white-space:nowrap">Deactivate</button>'
-          : '<button onclick="reactivateProfile(\''+safeId+'\',\''+safeName+'\')" style="padding:4px 10px;border-radius:7px;border:1px solid var(--ya-green);background:rgba(34,197,94,.1);color:var(--ya-green);font-size:.72rem;font-weight:700;cursor:pointer;font-family:DM Sans,sans-serif;white-space:nowrap">Reactivate</button>') +
-      '</div>' +
-    '</div>';
-  }).join('');
-}
 
 // Send a Supabase Auth password-reset email for a specific address
 async function sendResetEmailFor(email, name) {
@@ -18719,7 +18664,7 @@ window.addEventListener('load', function() {
       window._recoveryAccessToken = token;
       if (type === 'invite') {
         document.getElementById('recovery-heading').textContent = 'Welcome! Set Your Password';
-        document.getElementById('recovery-subheading').textContent = 'Choose a password to activate your Youth Airdrie account.';
+        document.getElementById('recovery-subheading').textContent = 'Choose a password to activate your Youth Airdrie account. Use at least 12 characters, including uppercase and lowercase letters. Numbers and special characters are optional.';
       }
       document.getElementById('recovery-password').addEventListener('input', updatePasswordStrength);
     }
@@ -19094,17 +19039,32 @@ async function renderElPartnerRoster() {
   if (!el) return;
   var rows = (await loadProfiles()).filter(function (p) { return p.role === 'el_partner'; });
   if (!rows.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:.82rem">No partners yet.</div>'; return; }
-  el.innerHTML = rows.map(function (p) {
+  el.innerHTML = rows.map(function (p, index) {
     var on = p.active !== false, id = _hscEsc(p.id);
     return '<div class="status-row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:180px">' +
       '<div class="status-label">' + _hscEsc(p.name) + '</div><div class="status-date">' + _hscEsc(p.email) + '</div></div>' +
-      '<div style="display:flex;gap:6px;align-items:center">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">' +
       (on ? '<span style="font-size:.7rem;color:var(--ya-green)">● Active</span>' : '<span style="font-size:.7rem;color:var(--badge-red)">● Inactive</span>') +
+      (currentRole === 'admin' && on && p.email
+        ? '<button type="button" class="ws-btn" style="font-size:.73rem" data-partner-reset="' + index + '">Reset Password</button>'
+        : '') +
       '<button class="ws-btn" style="font-size:.73rem" onclick="editElPartnerName(\'' + id + '\')">✏️ Edit</button>' +
       '<button class="ws-btn" style="font-size:.73rem;border-color:' + (on ? 'var(--badge-red);color:var(--badge-red)' : 'var(--ya-teal);color:var(--ya-teal)') +
         '" onclick="setElPartnerActive(\'' + id + '\',' + !on + ')">' + (on ? 'Deactivate' : 'Reactivate') + '</button>' +
       '</div></div>';
   }).join('');
+  el.querySelectorAll('[data-partner-reset]').forEach(function (button) {
+    const partner = rows[button.dataset.partnerReset];
+    button.onclick = async function () {
+      if (currentRole !== 'admin' || button.disabled) return;
+      button.disabled = true;
+      try {
+        await sendResetEmailFor(partner.email, partner.name);
+      } finally {
+        button.disabled = false;
+      }
+    };
+  });
 }
 
 async function addElPartner() {
@@ -20537,8 +20497,8 @@ function renderCredentialManager() {
   if(!el) return;
   el.innerHTML = '<div style="font-size:.82rem;line-height:1.6">🔒 <strong>Passphrase sign-in has been retired.</strong> '
     + 'Everyone signs in with their email account. To give someone access, invite them in Supabase '
-    + '(Authentication → Users → Invite). During the security upgrade, sign-in profiles and administrator '
-    + 'rights are set by the coordinator in Supabase.</div>';
+    + '(Authentication → Users → Invite). To send a password reset to an active partner, open '
+    + '<strong>Users → Emerging Leader Partners → Reset Password</strong>.</div>';
 }
 
 // ── ADMIN VIEW: full verification queue ──

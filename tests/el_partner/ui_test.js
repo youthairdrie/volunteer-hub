@@ -29,11 +29,12 @@ const ADULTS = [{ id: 'admin_a', name: 'Synthetic Admin', role: 'Administrator',
                   hours: 0, fac_level: 0, grandfathered: false, is_admin: true, active: true, prior_facilitated: 0 }];
 
 async function mockSupabase(page, state) {
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
   await page.route(SUPA + '/**', async route => {
     const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
     state.requests.push({ m, p, q: url.search, auth: !!req.headers()['authorization'] && req.headers()['authorization'] !== 'Bearer ' + req.headers()['apikey'], body: req.postData() });
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (p === '/auth/v1/recover') return json({}, state.resetStatus || 200);
     if (p === '/auth/v1/token') {
       const b = JSON.parse(req.postData() || '{}'); const u = USERS[b.email];
       if (!u) return json({ error: 'invalid_grant', error_description: 'Invalid login credentials' }, 400);
@@ -100,7 +101,7 @@ const visible = (page, sel) => page.evaluate(s => { const e = document.querySele
     res.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
   }).listen(0);
   const base = 'http://127.0.0.1:' + server.address().port + '/';
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   const errors = [];
   try {
     // ── 1. Administrator (regression + publishes the snapshot) ─────────────
@@ -141,7 +142,8 @@ const visible = (page, sel) => page.evaluate(s => { const e = document.querySele
       { id: 'p1', email: 'admin@example.test', name: 'Synthetic Admin', role: 'admin', linked_id: 'admin_a', active: true },
       { id: 'p2', email: 'adult@example.test', name: 'Synthetic Adult', role: 'adult', linked_id: 'adult_a', active: true }];
     const dialogs = [];
-    admin.on('dialog', d => { dialogs.push(d.message()); d.type() === 'prompt' ? d.accept('Renamed Partner') : d.accept(); });
+    let cancelReset = false;
+    admin.on('dialog', d => { dialogs.push(d.message()); if (cancelReset) return d.dismiss(); d.type() === 'prompt' ? d.accept('Renamed Partner') : d.accept(); });
     const fbText = () => admin.evaluate(() => document.getElementById('new-partner-feedback').textContent);
     const addP = async (name, email) => { await admin.fill('#new-partner-name', name); await admin.fill('#new-partner-email', email);
       await admin.evaluate(() => addElPartner()); await admin.waitForTimeout(200); };
@@ -165,6 +167,26 @@ const visible = (page, sel) => page.evaluate(s => { const e = document.querySele
       post && post.role === 'el_partner' && post.linked_id === null && post.email === 'new.partner@example.test' && post.active === true, post);
     check('M add confirmed after DB write', /added as an Emerging Leader Partner/.test(await fbText()), await fbText());
     check('M partner listed', /New Partner/.test(await admin.evaluate(() => document.getElementById('users-partner-list').textContent)));
+    const reset = admin.locator('#users-partner-list .status-row').filter({ hasText: 'new.partner@example.test' })
+      .getByRole('button', { name: 'Reset Password' });
+    const resets = () => adminState.requests.filter(r => r.p === '/auth/v1/recover');
+    const initialWrites = writes().length;
+    cancelReset = true;
+    await reset.click();
+    cancelReset = false;
+    check('Reset confirms intended name and email', dialogs.at(-1).includes('New Partner (new.partner@example.test)'));
+    check('Cancel sends nothing', resets().length === 0);
+    for (const status of [429, 200]) {
+      adminState.resetStatus = status;
+      const alert = admin.waitForEvent('dialog', d => d.type() === 'alert');
+      await reset.click();
+      const message = (await alert).message();
+      check('Reset feedback ' + status, status === 429 ? /Too many requests/.test(message) : /Reset request accepted/.test(message));
+    }
+    check('One reset per confirmation with correct recipient and redirect', resets().length === 2 &&
+      resets().every(r => r.m === 'POST' && JSON.parse(r.body).email === 'new.partner@example.test' &&
+        new URLSearchParams(r.q).get('redirect_to') === 'https://youthairdrie.github.io/volunteer-hub/'));
+    check('Reset leaves profiles unchanged', writes().length === initialWrites);
     let n = writes().length;
     await addP('Adult Again', 'ADULT@example.test');
     check('M rejects email of an existing adult profile', writes().length === n && /already has a adult profile/.test(await fbText()), await fbText());
@@ -178,6 +200,7 @@ const visible = (page, sel) => page.evaluate(s => { const e = document.querySele
     check('M email read-only (prompt says so; no email field sent)', dialogs.some(d => /cannot be changed/.test(d)));
     await admin.evaluate(() => setElPartnerActive('p3', false)); await admin.waitForTimeout(300);
     check('M deactivate', adminState.profiles[2].active === false && /Inactive/.test(await admin.evaluate(() => document.getElementById('users-partner-list').textContent)));
+    check('Inactive partner cannot be reset from roster', await reset.count() === 0);
     await admin.evaluate(() => setElPartnerActive('p3', true)); await admin.waitForTimeout(300);
     check('M reactivate', adminState.profiles[2].active === true);
     adminState.failWrites = true; n = dialogs.length;
@@ -187,6 +210,9 @@ const visible = (page, sel) => page.evaluate(s => { const e = document.querySele
     check('M deactivate failure reported', dialogs.slice(n).some(d => /Not saved/.test(d)));
     check('C state preserved after partner saves', JSON.stringify(await secState()) === '[false,false,true]', await secState());
     check('M credentials tab has no partner option', !(await admin.evaluate(() => [...document.querySelectorAll('#manual-link-role option')].some(o => o.value === 'el_partner'))));
+    await admin.evaluate(() => switchTab('credentials-admin', document.querySelector('.tab-btn')));
+    const guide = await admin.innerText('#tab-credentials-admin');
+    check('Credentials directs admins to active panel', guide.includes('Users → Emerging Leader Partners → Reset Password') && !guide.includes('table above'));
     await actx.close();
 
     // ── 2. Emerging Leader Partner ─────────────────────────────────────────

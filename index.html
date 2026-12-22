@@ -732,6 +732,13 @@ tr:hover .grd-date-sticky { background: #1a2d47; }
       <button class="login-btn" id="recovery-submit-btn" onclick="submitNewPassword()">Set Password →</button>
     </div>
 
+    <div id="link-error-view" style="display:none;text-align:center;padding:20px 0">
+      <h2 role="alert">This link can’t be used</h2>
+      <p style="margin:16px 0;line-height:1.5">The link may have expired, been used already, or opened before setup was complete. Request a new password link and open the newest email. If you still need an invitation, contact your coordinator.</p>
+      <button class="login-btn" onclick="recoveryGoToLogin(); showForgotPassword()">Request a new password link</button>
+      <button class="btn" onclick="recoveryGoToLogin()">Back to sign in</button>
+    </div>
+
     <!-- Step 2: success state -->
     <div id="recovery-success-view" style="display:none;text-align:center;padding:20px 0">
       <div style="font-size:2.4rem;margin-bottom:14px">✅</div>
@@ -6593,10 +6600,41 @@ function renderImpactTab(){
 // ══════════════════════════════════════════════════════════════════════════
 // PHASE 1 — PASSWORD RECOVERY / SET-PASSWORD FLOW
 // Handles: password reset links, invite links (both use the same UI).
-// The access_token from the URL hash is used as a Bearer token to PATCH
+// The access_token from the URL hash is used as a Bearer token to PUT
 // /auth/v1/user — this is the documented Supabase Auth recovery flow.
 // No service-role key is required.
 // ══════════════════════════════════════════════════════════════════════════
+
+// Send the full Pages path. A cross-origin Referer can omit /volunteer-hub/.
+async function requestPasswordReset(email) {
+  const url = new URL('/auth/v1/recover', SUPA_URL);
+  url.searchParams.set('redirect_to', 'https://youthairdrie.github.io/volunteer-hub/');
+  try {
+    const response = await fetch(url.href, {
+      method: 'POST',
+      headers: { apikey: SUPA_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    if (response.ok) return '';
+    if (response.status === 429) return 'Too many requests. Please wait before trying again.';
+    return 'Unable to request a reset link. Please try again later.';
+  } catch {
+    return 'Network error. Check your connection and try again.';
+  }
+}
+
+function clearPasswordSetup() {
+  window._recoveryAccessToken = null;
+  document.getElementById('recovery-password').value = '';
+  document.getElementById('recovery-confirm').value = '';
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
+function showPasswordLinkError() {
+  clearPasswordSetup();
+  document.getElementById('recovery-form-view').style.display = 'none';
+  document.getElementById('link-error-view').style.display = 'block';
+}
 
 function toggleRecoveryPwdVisibility(inputId, eyeId) {
   var inp = document.getElementById(inputId);
@@ -6642,10 +6680,7 @@ async function submitNewPassword() {
 
   if (pw.length < 8)    { showErr('Password must be at least 8 characters.'); return; }
   if (pw !== pw2)       { showErr('Passwords do not match.'); return; }
-  if (!window._recoveryAccessToken) {
-    showErr('Session expired. Please request a new reset link.');
-    return;
-  }
+  if (!window._recoveryAccessToken) return showPasswordLinkError();
 
   btn.textContent = 'Saving…';
   btn.style.opacity = '.6';
@@ -6662,16 +6697,18 @@ async function submitNewPassword() {
       },
       body: JSON.stringify({ password: pw })
     });
+    if (resp.status === 401 || resp.status === 403) return showPasswordLinkError();
     var data = await resp.json();
 
     if (!resp.ok) {
+      if (['bad_jwt', 'session_expired', 'session_not_found', 'otp_expired'].includes(data.error_code)) return showPasswordLinkError();
       var msg = data.msg || data.error_description || data.error || 'Failed to set password.';
       showErr(msg);
       return;
     }
 
     // Clear the token now that it's been used
-    window._recoveryAccessToken = null;
+    clearPasswordSetup();
     // Show success
     document.getElementById('recovery-form-view').style.display = 'none';
     document.getElementById('recovery-success-view').style.display = 'block';
@@ -6798,16 +6835,8 @@ async function renderCredentialManager() {
 // Send a Supabase Auth password-reset email for a specific address
 async function sendResetEmailFor(email, name) {
   if (!confirm('Send a password reset email to ' + name + ' (' + email + ')?')) return;
-  try {
-    var r = await fetch(SUPA_URL + '/auth/v1/recover', {
-      method: 'POST',
-      headers: { 'apikey': SUPA_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email })
-    });
-    alert('✔ Reset email sent to ' + email + '. They will receive a link to set a new password.');
-  } catch(e) {
-    alert('Network error sending reset email. Please try again.');
-  }
+  const error = await requestPasswordReset(email);
+  alert(error || 'Reset request accepted. Ask the recipient to check their inbox.');
 }
 
 // Soft-deactivate a profile (sets active=false in profiles table)
@@ -18664,37 +18693,35 @@ async function dbStartup() {
 
 // Run on page load
 window.addEventListener('load', function() {
-  // ── Phase 1: detect Supabase recovery / invite redirect ──────────────────
-  // Supabase encodes tokens in the URL hash as key=value pairs.
-  // Both password-reset and invite links share this pattern.
-  var hash = window.location.hash;
-  if (hash && hash.length > 1) {
-    var params = {};
-    hash.slice(1).split('&').forEach(function(pair) {
-      var kv = pair.split('=');
-      if (kv.length >= 2) params[kv[0]] = decodeURIComponent(kv.slice(1).join('='));
-    });
-    if ((params['type'] === 'recovery' || params['type'] === 'invite') && params['access_token']) {
-      // Store the access token so submitNewPassword() can use it
-      window._recoveryAccessToken = params['access_token'];
-      window._recoveryType = params['type'];
-      // Show recovery screen, hide everything else
-      document.getElementById('landing-screen').style.display = 'none';
-      document.getElementById('login-screen').style.display = 'none';
-      var rs = document.getElementById('recovery-screen');
-      rs.style.display = 'flex';
-      // Tailor heading for invite vs. reset
-      if (params['type'] === 'invite') {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  const fields = ['error', 'error_code', 'error_description', 'code', 'token_hash', 'token',
+    'access_token', 'refresh_token', 'expires_at', 'expires_in', 'token_type'];
+  const setupType = value => value === 'invite' || value === 'recovery';
+  const type = hash.get('type');
+  const hasError = ['error', 'error_code', 'error_description'].some(key => hash.has(key) || query.has(key));
+  if (setupType(type) || setupType(query.get('type')) || history.state?.passwordSetup ||
+      fields.some(key => hash.has(key) || query.has(key))) {
+    // Only the existing implicit flow supplies a usable setup session.
+    const token = hash.get('access_token');
+    const valid = !hasError && setupType(type) && token && !/\s/.test(token) &&
+      hash.getAll('access_token').length === 1 && hash.getAll('type').length === 1;
+    fields.concat('type').forEach(key => query.delete(key));
+    const search = query.toString();
+    // A non-secret history marker lets a reload explain interrupted setup.
+    history.replaceState({ passwordSetup: true }, '', location.pathname + (search ? '?' + search : ''));
+    document.getElementById('landing-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('recovery-screen').style.display = 'flex';
+    if (!valid) {
+      showPasswordLinkError();
+    } else {
+      window._recoveryAccessToken = token;
+      if (type === 'invite') {
         document.getElementById('recovery-heading').textContent = 'Welcome! Set Your Password';
-        document.getElementById('recovery-subheading').textContent = 'You\'ve been invited to Youth Airdrie. Choose a password to activate your account.';
+        document.getElementById('recovery-subheading').textContent = 'Choose a password to activate your Youth Airdrie account.';
       }
-      // Wire up strength meter
       document.getElementById('recovery-password').addEventListener('input', updatePasswordStrength);
-      // Clean the URL so back/refresh doesn't re-trigger
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-      // SEC-2: no private data before sign-in; the sign-in screen alerts use the public summary.
-      loadPublicSummary();
-      return; // don't show landing
     }
   }
   // SEC-2: signed-out visitors get only the sanitized public summary (public key,
@@ -20765,18 +20792,10 @@ async function sendPasswordReset() {
   var fb = document.getElementById('forgot-feedback');
   fb.textContent = '';
   if (!email) { fb.style.color = 'var(--badge-red)'; fb.textContent = 'Please enter your email address.'; return; }
-  try {
-    var r = await fetch(SUPA_URL + '/auth/v1/recover', {
-      method: 'POST',
-      headers: { 'apikey': SUPA_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email })
-    });
-    fb.style.color = 'var(--ya-teal)';
-    fb.textContent = '✔ If that email is registered, a reset link has been sent.';
-  } catch(e) {
-    fb.style.color = 'var(--badge-red)';
-    fb.textContent = 'Network error. Please try again.';
-  }
+  fb.textContent = 'Requesting reset link…';
+  const error = await requestPasswordReset(email);
+  fb.style.color = error ? 'var(--badge-red)' : 'var(--ya-teal)';
+  fb.textContent = error || 'If that email is registered, check your inbox for a reset link.';
 }
 
 // ── Main email + password login ──
